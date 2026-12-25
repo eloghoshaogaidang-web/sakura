@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FoodOrder;
+use App\Services\OrderConfirmation;
 use App\Services\PlaceFoodOrder;
 use App\Services\RestaurantMenu;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, PlaceFoodOrder $orders)
+    public function store(Request $request, PlaceFoodOrder $orders, OrderConfirmation $confirmation)
     {
         $details = $request->validate([
             'fulfillment' => ['required', Rule::in(['pickup', 'delivery'])],
@@ -49,6 +50,8 @@ class CheckoutController extends Controller
 
         // The service uses database prices, never the browser's item prices.
         $order = $orders->place($key, $details);
+        // Send after saving, so a mail failure cannot undo the order.
+        $confirmation->send($order);
         $request->session()->put('confirmed_order_id', $order->id);
 
         return to_route('checkout.confirmation');

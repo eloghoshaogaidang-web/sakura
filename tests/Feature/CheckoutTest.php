@@ -107,4 +107,47 @@ class CheckoutTest extends TestCase
         $this->post('/checkout', $this->details())->assertRedirect('/checkout/confirmation');
         $this->assertMatchesRegularExpression('/^(Sakura|Maple|Yuzu|Ume)-[0-9]{4}$/', FoodOrder::latest('id')->firstOrFail()->nickname);
     }
+
+    // Japan's midnight is 15:00 UTC on the previous day.
+    public function test_order_filters_use_japan_dates_status_and_type(): void
+    {
+        config(['ordering.delivery_fee_yen' => 250]);
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details('delivery'))->assertRedirect('/checkout/confirmation');
+        $first = FoodOrder::latest('id')->firstOrFail();
+        $first->forceFill(['created_at' => '2026-12-24 15:00:00', 'status' => 'ready'])->save();
+
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details())->assertRedirect('/checkout/confirmation');
+        $second = FoodOrder::latest('id')->firstOrFail();
+        $second->forceFill(['created_at' => '2026-12-24 14:59:59', 'status' => 'ready'])->save();
+
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details('delivery'))->assertRedirect('/checkout/confirmation');
+        $third = FoodOrder::latest('id')->firstOrFail();
+        $third->forceFill(['created_at' => '2026-12-25 15:00:00', 'status' => 'ready'])->save();
+
+        $this->get('/admin?tab=orders&order_date=2026-12-25&order_status=ready&order_type=delivery')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('activeTab', 'orders')
+                ->where('orderFilters.order_date', '2026-12-25')
+                ->has('orders', 1)
+                ->where('orders.0.id', $first->id));
+
+        $this->get('/admin?tab=orders&order_status=unknown')
+            ->assertSessionHasErrors('order_status');
+    }
+
+    // Updating a kitchen stage returns to the same filtered order list.
+    public function test_status_update_keeps_order_filters(): void
+    {
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details())->assertRedirect('/checkout/confirmation');
+        $order = FoodOrder::firstOrFail();
+        $query = 'tab=orders&order_status=pending&order_type=pickup';
+
+        $this->patch('/admin/orders/'.$order->id.'/status?'.$query, ['status' => 'preparing'])
+            ->assertRedirect('/admin?'.$query);
+        $this->assertSame('preparing', $order->fresh()->status);
+    }
 }

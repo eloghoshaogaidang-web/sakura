@@ -110,3 +110,12 @@ The starter account dashboard is separate from the planned staff workspace. Gues
 - The local dashboard at /admin has an Orders tab showing saved order summaries.
 - Set DELIVERY_FEE_YEN in .env to the desired whole-yen delivery fee. The default is 0. Run php artisan config:clear after changing it.
 - Orders start as pending. Online payment, delivery zones, dispatch and order notification emails are not included yet.
+
+## Order confirmation emails
+
+- New checkouts send an English or Japanese receipt after the order is saved.
+- The receipt shows the order number, fulfillment method, saved items and totals.
+- If mail fails, the order stays saved. Run php artisan orders:send-confirmations to retry unsent receipts.
+- Existing orders are not automatically emailed.
+- MAIL_MAILER=log writes messages to the Laravel log for local testing. It does not deliver to an inbox.
+- Configure a real mail provider and sender in Render before expecting actual email delivery. Log-mode receipts are marked processed and will not be retried automatically.

@@ -9,6 +9,10 @@ type OrderSummary = {
     items: { name_en: string; quantity: number; unit_price: number; line_total: number }[];
 };
 
+type OrderFilters = { order_date: string; order_status: string; order_type: string };
+type DashboardTab = 'dishes' | 'bookings' | 'orders';
+const emptyOrderFilters: OrderFilters = { order_date: '', order_status: '', order_type: '' };
+
 type Booking = { id: number; time: string; party_size: number; cancelled: boolean };
 type DishForm = {
     en: string;
@@ -100,8 +104,52 @@ function DishEditor({ dish, menu, onSaved, onClose }: { dish: Dish | null; menu:
     );
 }
 
+// The form sends filters to Laravel so older matching orders can be found too.
+function OrderFilterForm({ filters }: { filters: OrderFilters }) {
+    const [draft, setDraft] = useState(filters);
+
+    function apply(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        router.get('/admin', { tab: 'orders', ...draft }, { preserveState: true, preserveScroll: true, replace: true });
+    }
+
+    function clear() {
+        setDraft(emptyOrderFilters);
+        router.get('/admin', { tab: 'orders' }, { preserveState: true, preserveScroll: true, replace: true });
+    }
+
+    return (
+        <form onSubmit={apply} className="my-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="min-w-0 font-medium">Order date (Japan time)
+                <input type="date" className={field} value={draft.order_date}
+                    onChange={(event) => setDraft({ ...draft, order_date: event.target.value })} />
+            </label>
+            <label className="min-w-0 font-medium">Status
+                <select className={field} value={draft.order_status}
+                    onChange={(event) => setDraft({ ...draft, order_status: event.target.value })}>
+                    <option value="">All statuses</option>
+                    {['pending', 'preparing', 'ready', 'completed'].map((status) =>
+                        <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
+                </select>
+            </label>
+            <label className="min-w-0 font-medium">Order type
+                <select className={field} value={draft.order_type}
+                    onChange={(event) => setDraft({ ...draft, order_type: event.target.value })}>
+                    <option value="">All types</option>
+                    <option value="pickup">Pickup</option>
+                    <option value="delivery">Delivery</option>
+                </select>
+            </label>
+            <div className="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-3">
+                <button className={primary}>Apply filters</button>
+                <button type="button" onClick={clear} className="rounded-full border border-[#d8c8b6] px-5 py-2 font-semibold">Clear filters</button>
+            </div>
+        </form>
+    );
+}
+
 // Each card opens its own itemized receipt without leaving the dashboard.
-function OrderCard({ order }: { order: OrderSummary }) {
+function OrderCard({ order, filters }: { order: OrderSummary; filters: OrderFilters }) {
     const [expanded, setExpanded] = useState(false);
     const [updating, setUpdating] = useState(false);
     const [error, setError] = useState('');
@@ -110,7 +158,9 @@ function OrderCard({ order }: { order: OrderSummary }) {
     function advanceStatus() {
         if (!order.next_status || updating) return;
         setError('');
-        router.patch('/admin/orders/' + order.id + '/status', { status: order.next_status }, {
+        // Return to the same filtered list after the status changes.
+        const query = new URLSearchParams({ tab: 'orders', ...filters });
+        router.patch('/admin/orders/' + order.id + '/status?' + query, { status: order.next_status }, {
             preserveScroll: true,
             onStart: () => setUpdating(true),
             onFinish: () => setUpdating(false),
@@ -172,8 +222,11 @@ function OrderCard({ order }: { order: OrderSummary }) {
     );
 }
 
-export default function AdminDashboard({ date, bookings, menu, orders }: { date: string; bookings: Booking[]; menu: RestaurantMenu; orders: OrderSummary[] }) {
-    const [tab, setTab] = useState<'dishes' | 'bookings' | 'orders'>('dishes');
+export default function AdminDashboard({ date, bookings, menu, orders, activeTab, orderFilters }: {
+    date: string; bookings: Booking[]; menu: RestaurantMenu; orders: OrderSummary[];
+    activeTab: DashboardTab; orderFilters: OrderFilters;
+}) {
+    const [tab, setTab] = useState<DashboardTab>(activeTab);
     const [editor, setEditor] = useState<Dish | 'new' | null>(null);
     const [notice, setNotice] = useState('');
 
@@ -239,9 +292,11 @@ export default function AdminDashboard({ date, bookings, menu, orders }: { date:
                     <section className="rounded-2xl border border-[#e5d8c8] bg-[#fffaf2] p-5 sm:p-7">
                         <h2 className="font-serif text-3xl font-semibold">Recent orders</h2>
                         <p className="mt-2 text-sm text-[#67574a]">Local summaries omit customer contact and address details.</p>
-                        {orders.length === 0 ? <p className="mt-5">No orders yet.</p> : (
+                        <OrderFilterForm key={Object.values(orderFilters).join('|')} filters={orderFilters} />
+                        <p className="text-sm text-[#67574a]">Showing up to 50 most recent matching orders.</p>
+                        {orders.length === 0 ? <p className="mt-5">No orders match these filters.</p> : (
                             <div className="mt-4 grid gap-3">
-                                {orders.map((order) => <OrderCard key={order.id} order={order} />)}
+                                {orders.map((order) => <OrderCard key={order.id} order={order} filters={orderFilters} />)}
                             </div>
                         )}
                     </section>

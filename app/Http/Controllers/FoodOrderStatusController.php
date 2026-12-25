@@ -24,6 +24,9 @@ class FoodOrderStatusController extends Controller
             throw ValidationException::withMessages(['status' => 'This order has already moved on. Please refresh the list.']);
         }
 
-        return to_route('admin.dashboard');
+        // Keep the selected order filters when returning to the list.
+        return to_route('admin.dashboard', $request->query('tab') === 'orders'
+            ? $request->only(['tab', 'order_date', 'order_status', 'order_type'])
+            : []);
     }
 }

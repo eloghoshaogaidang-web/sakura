@@ -22,6 +22,7 @@ class FoodOrder extends Model
     protected $fillable = [
         'checkout_key', 'fulfillment', 'status', 'customer_name', 'nickname', 'email', 'phone',
         'postal_code', 'delivery_address', 'notes', 'subtotal', 'delivery_fee', 'total', 'language',
+        'confirmation_email_requested_at', 'confirmation_email_sent_at',
     ];
 
     // Older orders use their order number when no nickname was saved.

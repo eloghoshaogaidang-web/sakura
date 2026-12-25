@@ -6,7 +6,9 @@ use App\Models\Dish;
 use App\Models\FoodOrder;
 use App\Models\Reservation;
 use App\Services\RestaurantMenu;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -15,7 +17,14 @@ class AdminDashboardController extends Controller
     // Local management page. Only booking summaries are returned here.
     public function index(Request $request, RestaurantMenu $menu)
     {
-        $filters = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        // Reservation dates and order filters are independent.
+        $filters = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'tab' => ['nullable', Rule::in(['dishes', 'bookings', 'orders'])],
+            'order_date' => ['nullable', 'date_format:Y-m-d'],
+            'order_status' => ['nullable', Rule::in(['pending', 'preparing', 'ready', 'completed'])],
+            'order_type' => ['nullable', Rule::in(['pickup', 'delivery'])],
+        ]);
         $date = $filters['date'] ?? now('Asia/Tokyo')->toDateString();
         $bookings = Reservation::where('booking_date', $date)
             ->orderBy('start_time')
@@ -27,12 +36,33 @@ class AdminDashboardController extends Controller
                 'cancelled' => (bool) $booking->cancelled_at,
             ]);
 
+        // Filter in the database before taking the latest 50 matching orders.
+        $orders = FoodOrder::with('items');
+        if ($filters['order_date'] ?? null) {
+            // The selected day is in Japan time. Database timestamps use UTC.
+            $start = CarbonImmutable::parse($filters['order_date'], 'Asia/Tokyo')->startOfDay();
+            $orders->where('created_at', '>=', $start->utc())
+                ->where('created_at', '<', $start->addDay()->utc());
+        }
+        if ($filters['order_status'] ?? null) {
+            $orders->where('status', $filters['order_status']);
+        }
+        if ($filters['order_type'] ?? null) {
+            $orders->where('fulfillment', $filters['order_type']);
+        }
+
         return Inertia::render('admin-dashboard', [
+            'activeTab' => $filters['tab'] ?? 'dishes',
+            'orderFilters' => [
+                'order_date' => $filters['order_date'] ?? '',
+                'order_status' => $filters['order_status'] ?? '',
+                'order_type' => $filters['order_type'] ?? '',
+            ],
             'date' => $date,
             'bookings' => $bookings,
             'menu' => $menu->publicData(),
             // Show order summaries locally without exposing customer contact details.
-            'orders' => FoodOrder::with('items')->latest('id')->limit(50)->get()
+            'orders' => $orders->latest('id')->limit(50)->get()
                 ->map(fn (FoodOrder $order) => [
                     'id' => $order->id, 'nickname' => $order->displayNickname(), 'fulfillment' => $order->fulfillment,
                     'status' => $order->status, 'next_status' => $order->nextStatus(), 'total' => $order->total,

@@ -61,6 +61,8 @@ class PlaceFoodOrder
                 'delivery_address' => $details['fulfillment'] === 'delivery' ? $details['delivery_address'] : null,
                 'subtotal' => $subtotal, 'delivery_fee' => $fee, 'total' => $total,
                 'language' => $details['language'] ?? 'en',
+                // Mark new orders for a receipt after the transaction commits.
+                'confirmation_email_requested_at' => now(),
             ]);
 
             if ($order->wasRecentlyCreated) {
