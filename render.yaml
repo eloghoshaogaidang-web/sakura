@@ -1,0 +1,17 @@
+# Render Blueprint for the Laravel and React application.
+services:
+  - type: web
+    name: sakura-table
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_CONNECTION
+        value: pgsql
+      # Enter these private values in the Render dashboard.
+      - key: DB_URL
+        sync: false
+      - key: APP_KEY
+        sync: false
