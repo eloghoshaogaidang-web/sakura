@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import { useNickname } from '@/hooks/use-nickname';
 import { useCart } from '@/hooks/use-cart';
 export type Language = 'en' | 'ja';
 
@@ -10,6 +11,7 @@ type Props = {
 // Shared navigation for the public home and menu pages.
 export default function RestaurantHeader({ language, onLanguageChange }: Props) {
     const cart = useCart();
+    const { nickname } = useNickname();
     const { auth } = usePage<{ auth: { user: { name: string } | null } }>().props;
     const labels = language === 'en'
         ? { home: 'Home', menu: 'Menu', book: 'Book a table', login: 'Log in', register: 'Sign up' }
@@ -25,10 +27,14 @@ export default function RestaurantHeader({ language, onLanguageChange }: Props) 
                     <a href="/menu">{labels.menu}</a>
                     <a href="/booking" className="font-semibold text-[#73392f]">{labels.book}</a>
                     <a href="/cart" className="font-semibold text-[#73392f]">{language === 'ja' ? 'カート' : 'Cart'} ({cart.count})</a>
+                    {/* The profile link displays the browser's chosen nickname. */}
+                    <a href="/profile/nickname" className="font-semibold text-[#73392f]">
+                        {nickname || (language === 'ja' ? 'プロフィール' : 'Nickname profile')}
+                    </a>
                     {/* Show the visitor's current session on the public pages. */}
                     {auth.user ? (
                         <>
-                            <span className="text-[#67574a]">{auth.user.name}</span>
+                            <span className="text-[#67574a]">{language === 'ja' ? 'ログイン中' : 'Signed in'}</span>
                             <button type="button" onClick={() => router.post('/logout')} className="font-semibold text-[#73392f] underline">
                                 {language === 'ja' ? 'ログアウト' : 'Log out'}
                             </button>

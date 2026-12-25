@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 
 type Order = {
     id: number;
+    nickname: string;
     fulfillment: 'pickup' | 'delivery';
     status: string;
     subtotal: number;
@@ -24,6 +25,7 @@ export default function OrderConfirmation({ order }: { order: Order }) {
                 <h1 className="mt-3 font-serif text-4xl font-semibold">{ja ? '注文を受け付けました' : 'Order received'}</h1>
                 <p className="mt-3 text-[#67574a]">{ja ? '店舗で確認後、注文が確定します。' : 'Your order is pending restaurant review.'}</p>
                 <div className="mt-5 space-y-2 rounded-xl bg-[#f8f1e5] p-4">
+                    <p>{ja ? 'ニックネーム' : 'Nickname'} · {order.nickname}</p>
                     <p>{ja ? '注文番号' : 'Order reference'} · #{order.id}</p>
                     <p>{ja ? '受け取り方法' : 'Method'} · {order.fulfillment === 'pickup' ? (ja ? '店頭受取' : 'Pickup') : (ja ? '配達' : 'Delivery')}</p>
                 </div>

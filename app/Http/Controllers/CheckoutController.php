@@ -28,6 +28,7 @@ class CheckoutController extends Controller
     {
         $details = $request->validate([
             'fulfillment' => ['required', Rule::in(['pickup', 'delivery'])],
+            'nickname' => ['nullable', 'string', 'max:40'],
             'customer_name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:254'],
             'phone' => ['required', 'string', 'max:40'],
@@ -63,7 +64,7 @@ class CheckoutController extends Controller
         // Show the receipt without repeating the customer's contact or address details.
         return Inertia::render('order-confirmation', [
             'order' => [
-                'id' => $order->id, 'fulfillment' => $order->fulfillment, 'status' => $order->status,
+                'id' => $order->id, 'nickname' => $order->displayNickname(), 'fulfillment' => $order->fulfillment, 'status' => $order->status,
                 'subtotal' => $order->subtotal, 'delivery_fee' => $order->delivery_fee,
                 'total' => $order->total, 'language' => $order->language,
                 'items' => $order->items->map->only(['name_en', 'name_ja', 'quantity', 'unit_price', 'line_total']),

@@ -1,12 +1,14 @@
 import RestaurantFooter from '@/components/RestaurantFooter';
 import RestaurantHeader, { type Language } from '@/components/RestaurantHeader';
 import { type RestaurantMenu } from '@/components/DishCard';
+import { useNickname } from '@/hooks/use-nickname';
 import { useCart } from '@/hooks/use-cart';
 import { Head, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 type CheckoutForm = {
     fulfillment: 'pickup' | 'delivery';
+    nickname: string;
     customer_name: string;
     email: string;
     phone: string;
@@ -24,6 +26,7 @@ const yen = (amount: number) => '¥' + amount.toLocaleString('ja-JP');
 export default function Checkout({ menu, deliveryFee }: { menu: RestaurantMenu; deliveryFee: number }) {
     const [language, setLanguage] = useState<Language>('en');
     const cart = useCart();
+    const { nickname } = useNickname();
     const ja = language === 'ja';
     const rows = Object.entries(cart.items).map(([id, quantity]) => ({
         id, quantity, dish: menu.dishes.find((dish) => dish.id === id),
@@ -31,7 +34,7 @@ export default function Checkout({ menu, deliveryFee }: { menu: RestaurantMenu; 
     const available = rows.length > 0 && rows.every((row) => row.dish && !row.dish.sold_out);
     const subtotal = rows.reduce((sum, row) => sum + (row.dish && !row.dish.sold_out ? row.dish.price * row.quantity : 0), 0);
     const form = useForm<CheckoutForm>({
-        fulfillment: 'pickup', customer_name: '', email: '', phone: '',
+        fulfillment: 'pickup', nickname, customer_name: '', email: '', phone: '',
         postal_code: '', delivery_address: '', notes: '', language: 'en',
         expected_total: 0, items: [],
     });
@@ -78,6 +81,11 @@ export default function Checkout({ menu, deliveryFee }: { menu: RestaurantMenu; 
                                     ))}
                                 </div>
                             </fieldset>
+                            {/* The nickname appears on the order card and receipt. */}
+                            <label className="block font-medium">{ja ? 'ニックネーム（任意）' : 'Nickname (optional)'}
+                                <input className={field} maxLength={40} value={form.data.nickname} onChange={(e) => form.setData('nickname', e.target.value)} />
+                                <span className="mt-1 block text-sm font-normal text-[#67574a]">{ja ? '空欄の場合は自動で作成します。' : 'Leave blank to generate a nickname.'}</span>
+                            </label>
                             <label className="block font-medium">{ja ? 'お名前' : 'Contact name'}
                                 <input className={field} autoComplete="name" required value={form.data.customer_name} onChange={(e) => form.setData('customer_name', e.target.value)} />
                             </label>

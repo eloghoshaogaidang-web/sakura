@@ -2,7 +2,12 @@ import { type Dish, type RestaurantMenu } from '@/components/DishCard';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
-type OrderSummary = { id: number; fulfillment: 'pickup' | 'delivery'; status: string; total: number; items: { name_en: string; quantity: number }[] };
+// These fields describe one saved order and its receipt.
+type OrderSummary = {
+    id: number; nickname: string; fulfillment: 'pickup' | 'delivery'; status: string; next_status: string | null; total: number;
+    ordered_at: string | null; subtotal: number; delivery_fee: number;
+    items: { name_en: string; quantity: number; unit_price: number; line_total: number }[];
+};
 
 type Booking = { id: number; time: string; party_size: number; cancelled: boolean };
 type DishForm = {
@@ -95,6 +100,78 @@ function DishEditor({ dish, menu, onSaved, onClose }: { dish: Dish | null; menu:
     );
 }
 
+// Each card opens its own itemized receipt without leaving the dashboard.
+function OrderCard({ order }: { order: OrderSummary }) {
+    const [expanded, setExpanded] = useState(false);
+    const [updating, setUpdating] = useState(false);
+    const [error, setError] = useState('');
+
+    // Save the next kitchen stage, then refresh the dashboard with the saved status.
+    function advanceStatus() {
+        if (!order.next_status || updating) return;
+        setError('');
+        router.patch('/admin/orders/' + order.id + '/status', { status: order.next_status }, {
+            preserveScroll: true,
+            onStart: () => setUpdating(true),
+            onFinish: () => setUpdating(false),
+            onError: (errors) => setError(errors.status || 'Could not update the order. Please try again.'),
+        });
+    }
+    const yen = (amount: number) => '¥' + amount.toLocaleString('ja-JP');
+
+    return (
+        <article className="rounded-2xl border border-[#e5d8c8] bg-white/60 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 className="text-lg font-semibold">Order #{order.id}</h3>
+                    <p className="text-sm font-medium text-[#73392f]">{order.nickname}</p>
+                    <p className="text-sm text-[#67574a]">{order.ordered_at ? order.ordered_at + ' JST' : 'Time unavailable'}</p>
+                </div>
+                <div className="flex flex-wrap gap-2 text-sm font-semibold">
+                    <span className="rounded-full bg-[#e9dfcf] px-3 py-1 capitalize">{order.fulfillment}</span>
+                    <span className="rounded-full bg-[#f1e3d5] px-3 py-1 capitalize">{order.status}</span>
+                </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <span className="font-semibold">{yen(order.total)}</span>
+                <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+                    className="font-semibold text-[#73392f] underline">
+                    {expanded ? 'Hide details' : 'View details'}
+                </button>
+            </div>
+            {/* Only the next stage is offered, so an order cannot skip a kitchen step. */}
+            {order.next_status && (
+                <div className="mt-3">
+                    <button type="button" disabled={updating} onClick={advanceStatus}
+                        className="rounded-full bg-[#73392f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                        {updating ? 'Saving…' : 'Mark as ' + order.next_status}
+                    </button>
+                </div>
+            )}
+            {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+            {/* Saved prices stay the same even if the menu changes later. */}
+            {expanded && (
+                <div className="mt-4 border-t border-[#e5d8c8] pt-4">
+                    <h4 className="font-semibold">Items</h4>
+                    <ul className="mt-2 divide-y divide-[#e5d8c8]">
+                        {order.items.map((item, index) => (
+                            <li key={index} className="flex justify-between gap-3 py-2 text-sm">
+                                <span>{item.name_en} × {item.quantity} <span className="text-[#67574a]">({yen(item.unit_price)} each)</span></span>
+                                <span className="shrink-0 font-medium">{yen(item.line_total)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="mt-3 space-y-1 border-t border-[#e5d8c8] pt-3 text-sm">
+                        <p className="flex justify-between"><span>Subtotal</span><span>{yen(order.subtotal)}</span></p>
+                        <p className="flex justify-between"><span>Delivery fee</span><span>{yen(order.delivery_fee)}</span></p>
+                        <p className="flex justify-between font-semibold"><span>Total</span><span>{yen(order.total)}</span></p>
+                    </div>
+                </div>
+            )}
+        </article>
+    );
+}
+
 export default function AdminDashboard({ date, bookings, menu, orders }: { date: string; bookings: Booking[]; menu: RestaurantMenu; orders: OrderSummary[] }) {
     const [tab, setTab] = useState<'dishes' | 'bookings' | 'orders'>('dishes');
     const [editor, setEditor] = useState<Dish | 'new' | null>(null);
@@ -163,14 +240,8 @@ export default function AdminDashboard({ date, bookings, menu, orders }: { date:
                         <h2 className="font-serif text-3xl font-semibold">Recent orders</h2>
                         <p className="mt-2 text-sm text-[#67574a]">Local summaries omit customer contact and address details.</p>
                         {orders.length === 0 ? <p className="mt-5">No orders yet.</p> : (
-                            <div className="mt-4 divide-y divide-[#e5d8c8]">
-                                {orders.map((order) => (
-                                    <article key={order.id} className="py-4">
-                                        <h3 className="font-semibold">#{order.id} · {order.fulfillment} · {order.status}</h3>
-                                        <p className="mt-1 text-sm text-[#67574a]">{order.items.map((item) => item.name_en + ' × ' + item.quantity).join(', ')}</p>
-                                        <p className="mt-1 font-semibold">¥{order.total.toLocaleString('ja-JP')}</p>
-                                    </article>
-                                ))}
+                            <div className="mt-4 grid gap-3">
+                                {orders.map((order) => <OrderCard key={order.id} order={order} />)}
                             </div>
                         )}
                     </section>

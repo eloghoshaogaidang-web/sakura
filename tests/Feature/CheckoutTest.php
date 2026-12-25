@@ -56,4 +56,55 @@ class CheckoutTest extends TestCase
         $this->post('/checkout', $this->details())->assertSessionHasErrors('items');
         $this->assertSame(0, FoodOrder::count());
     }
+
+    // The order list uses the prices captured when the guest checked out.
+    public function test_dashboard_shows_itemized_order_details(): void
+    {
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details())->assertRedirect('/checkout/confirmation');
+        $this->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->has('orders', 1)
+            ->where('orders.0.fulfillment', 'pickup')
+            ->where('orders.0.subtotal', 2700)
+            ->where('orders.0.items.0.quantity', 2)
+            ->where('orders.0.items.0.unit_price', 1350)
+            ->where('orders.0.items.0.line_total', 2700));
+    }
+
+    // A kitchen order advances one stage at a time and stays completed.
+    public function test_order_status_moves_through_kitchen_stages(): void
+    {
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details())->assertRedirect('/checkout/confirmation');
+        $order = FoodOrder::firstOrFail();
+        $url = '/admin/orders/'.$order->id.'/status';
+
+        $this->patch($url, ['status' => 'ready'])->assertSessionHasErrors('status');
+        $this->assertSame('pending', $order->fresh()->status);
+
+        foreach (['preparing', 'ready', 'completed'] as $status) {
+            $this->patch($url, ['status' => $status])->assertRedirect('/admin');
+            $this->assertSame($status, $order->fresh()->status);
+        }
+
+        $this->patch($url, ['status' => 'preparing'])->assertSessionHasErrors('status');
+        $this->assertNull($order->fresh()->nextStatus());
+        $this->get('/checkout/confirmation')->assertInertia(fn (Assert $page) => $page
+            ->where('order.status', 'completed'));
+    }
+
+    // Guests can choose a nickname or let the app generate one.
+    public function test_guest_nicknames_are_saved_and_displayed(): void
+    {
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', [...$this->details(), 'nickname' => 'YuzuFan'])->assertRedirect('/checkout/confirmation');
+        $this->get('/checkout/confirmation')->assertInertia(fn (Assert $page) => $page
+            ->where('order.nickname', 'YuzuFan'));
+        $this->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->where('orders.0.nickname', 'YuzuFan'));
+
+        $this->get('/checkout')->assertOk();
+        $this->post('/checkout', $this->details())->assertRedirect('/checkout/confirmation');
+        $this->assertMatchesRegularExpression('/^(Sakura|Maple|Yuzu|Ume)-[0-9]{4}$/', FoodOrder::latest('id')->firstOrFail()->nickname);
+    }
 }

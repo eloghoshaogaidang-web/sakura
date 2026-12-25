@@ -34,9 +34,12 @@ class AdminDashboardController extends Controller
             // Show order summaries locally without exposing customer contact details.
             'orders' => FoodOrder::with('items')->latest('id')->limit(50)->get()
                 ->map(fn (FoodOrder $order) => [
-                    'id' => $order->id, 'fulfillment' => $order->fulfillment,
-                    'status' => $order->status, 'total' => $order->total,
-                    'items' => $order->items->map->only(['name_en', 'quantity']),
+                    'id' => $order->id, 'nickname' => $order->displayNickname(), 'fulfillment' => $order->fulfillment,
+                    'status' => $order->status, 'next_status' => $order->nextStatus(), 'total' => $order->total,
+                    // Show order times in Japan time for the restaurant.
+                    'ordered_at' => $order->created_at?->copy()->timezone('Asia/Tokyo')->format('Y-m-d H:i'),
+                    'subtotal' => $order->subtotal, 'delivery_fee' => $order->delivery_fee,
+                    'items' => $order->items->map->only(['name_en', 'quantity', 'unit_price', 'line_total']),
                 ]),
         ]);
     }
