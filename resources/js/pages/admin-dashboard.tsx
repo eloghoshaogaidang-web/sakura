@@ -2,6 +2,8 @@ import { type Dish, type RestaurantMenu } from '@/components/DishCard';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
+type OrderSummary = { id: number; fulfillment: 'pickup' | 'delivery'; status: string; total: number; items: { name_en: string; quantity: number }[] };
+
 type Booking = { id: number; time: string; party_size: number; cancelled: boolean };
 type DishForm = {
     en: string;
@@ -93,8 +95,8 @@ function DishEditor({ dish, menu, onSaved, onClose }: { dish: Dish | null; menu:
     );
 }
 
-export default function AdminDashboard({ date, bookings, menu }: { date: string; bookings: Booking[]; menu: RestaurantMenu }) {
-    const [tab, setTab] = useState<'dishes' | 'bookings'>('dishes');
+export default function AdminDashboard({ date, bookings, menu, orders }: { date: string; bookings: Booking[]; menu: RestaurantMenu; orders: OrderSummary[] }) {
+    const [tab, setTab] = useState<'dishes' | 'bookings' | 'orders'>('dishes');
     const [editor, setEditor] = useState<Dish | 'new' | null>(null);
     const [notice, setNotice] = useState('');
 
@@ -125,10 +127,10 @@ export default function AdminDashboard({ date, bookings, menu }: { date: string;
                 <h1 className="mt-4 font-serif text-4xl font-semibold">Restaurant management</h1>
                 <p className="mt-2 text-[#67574a]">This page has no staff restrictions yet. Keep it on your local development site.</p>
                 <div className="my-7 flex flex-wrap gap-3">
-                    {(['dishes', 'bookings'] as const).map((item) => (
+                    {(['dishes', 'bookings', 'orders'] as const).map((item) => (
                         <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)}
                             className={`rounded-full border border-[#d8c8b6] px-5 py-2 font-semibold ${tab === item ? 'bg-[#73392f] text-white' : 'bg-[#fffaf2]'}`}>
-                            {item === 'dishes' ? 'Menu dishes' : 'Reservations'}
+                            {item === 'dishes' ? 'Menu dishes' : item === 'bookings' ? 'Reservations' : 'Orders'}
                         </button>
                     ))}
                 </div>
@@ -155,6 +157,22 @@ export default function AdminDashboard({ date, bookings, menu }: { date: string;
                                 </article>
                             ))}
                         </div>
+                    </section>
+                ) : tab === 'orders' ? (
+                    <section className="rounded-2xl border border-[#e5d8c8] bg-[#fffaf2] p-5 sm:p-7">
+                        <h2 className="font-serif text-3xl font-semibold">Recent orders</h2>
+                        <p className="mt-2 text-sm text-[#67574a]">Local summaries omit customer contact and address details.</p>
+                        {orders.length === 0 ? <p className="mt-5">No orders yet.</p> : (
+                            <div className="mt-4 divide-y divide-[#e5d8c8]">
+                                {orders.map((order) => (
+                                    <article key={order.id} className="py-4">
+                                        <h3 className="font-semibold">#{order.id} · {order.fulfillment} · {order.status}</h3>
+                                        <p className="mt-1 text-sm text-[#67574a]">{order.items.map((item) => item.name_en + ' × ' + item.quantity).join(', ')}</p>
+                                        <p className="mt-1 font-semibold">¥{order.total.toLocaleString('ja-JP')}</p>
+                                    </article>
+                                ))}
+                            </div>
+                        )}
                     </section>
                 ) : (
                     <section className="rounded-2xl border border-[#e5d8c8] bg-[#fffaf2] p-5 sm:p-7">

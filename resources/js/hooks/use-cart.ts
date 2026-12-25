@@ -57,5 +57,15 @@ export function useCart() {
         add: (id: string) => setQuantity(id, (readCart()[id] ?? 0) + 1),
         setQuantity,
         remove: (id: string) => setQuantity(id, 0),
+        // Remove only the submitted quantities if another tab changed the cart.
+        removePurchased: (purchased: CartItems) => {
+            const next = { ...readCart() };
+            for (const [id, quantity] of Object.entries(purchased)) {
+                const remaining = (next[id] ?? 0) - quantity;
+                if (remaining > 0) next[id] = remaining;
+                else delete next[id];
+            }
+            writeCart(next);
+        },
     };
 }

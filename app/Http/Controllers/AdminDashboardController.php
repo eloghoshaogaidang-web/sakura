@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dish;
+use App\Models\FoodOrder;
 use App\Models\Reservation;
 use App\Services\RestaurantMenu;
 use Illuminate\Http\Request;
@@ -30,6 +31,13 @@ class AdminDashboardController extends Controller
             'date' => $date,
             'bookings' => $bookings,
             'menu' => $menu->publicData(),
+            // Show order summaries locally without exposing customer contact details.
+            'orders' => FoodOrder::with('items')->latest('id')->limit(50)->get()
+                ->map(fn (FoodOrder $order) => [
+                    'id' => $order->id, 'fulfillment' => $order->fulfillment,
+                    'status' => $order->status, 'total' => $order->total,
+                    'items' => $order->items->map->only(['name_en', 'quantity']),
+                ]),
         ]);
     }
 

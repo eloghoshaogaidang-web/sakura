@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingCancellationController;
@@ -11,6 +12,11 @@ use Inertia\Inertia;
 Route::get('/', [MenuController::class, 'home'])->name('home');
 Route::get('/menu', [MenuController::class, 'index'])->name('menu');
 Route::get('/cart', [MenuController::class, 'cart'])->name('cart');
+
+// Guests can submit pickup or delivery orders without an account.
+Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::get('/checkout/confirmation', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
 
 // Guests can check times and reserve without signing in.
 Route::get('/booking', [BookingController::class, 'create'])->name('booking.create');

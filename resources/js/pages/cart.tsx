@@ -55,7 +55,11 @@ export default function CartPage({ menu }: { menu: RestaurantMenu }) {
                         <div className="rounded-2xl bg-[#e9dfcf] p-6">
                             <p className="text-sm text-[#67574a]">{ja ? '税込小計' : 'Subtotal, including tax'}</p>
                             <p className="mt-1 font-serif text-3xl font-semibold">{yen(subtotal)}</p>
-                            <p className="mt-3 text-sm text-[#67574a]">{ja ? '注文手続きは今後追加予定です。' : 'Checkout will be added in a later module.'}</p>
+                            {rows.every((row) => row.dish && !row.dish.sold_out) ? (
+                                <a href="/checkout" className="mt-4 inline-block rounded-full bg-[#73392f] px-5 py-3 font-semibold text-white">{ja ? '注文手続きへ' : 'Continue to checkout'}</a>
+                            ) : (
+                                <p className="mt-3 text-sm text-[#8c3d31]">{ja ? '販売できない商品を削除してください。' : 'Remove unavailable dishes before checkout.'}</p>
+                            )}
                         </div>
                         <a href="/menu" className="inline-block font-semibold text-[#73392f] underline">{ja ? 'メニューに戻る' : 'Continue browsing'}</a>
                     </section>

@@ -1,3 +1,4 @@
+import { router, usePage } from '@inertiajs/react';
 import { useCart } from '@/hooks/use-cart';
 export type Language = 'en' | 'ja';
 
@@ -9,6 +10,7 @@ type Props = {
 // Shared navigation for the public home and menu pages.
 export default function RestaurantHeader({ language, onLanguageChange }: Props) {
     const cart = useCart();
+    const { auth } = usePage<{ auth: { user: { name: string } | null } }>().props;
     const labels = language === 'en'
         ? { home: 'Home', menu: 'Menu', book: 'Book a table', login: 'Log in', register: 'Sign up' }
         : { home: 'ホーム', menu: 'メニュー', book: '予約する', login: 'ログイン', register: '新規登録' };
@@ -23,8 +25,20 @@ export default function RestaurantHeader({ language, onLanguageChange }: Props) 
                     <a href="/menu">{labels.menu}</a>
                     <a href="/booking" className="font-semibold text-[#73392f]">{labels.book}</a>
                     <a href="/cart" className="font-semibold text-[#73392f]">{language === 'ja' ? 'カート' : 'Cart'} ({cart.count})</a>
-                    <a href="/login">{labels.login}</a>
-                    <a href="/register" className="rounded-full bg-[#73392f] px-4 py-2 text-white">{labels.register}</a>
+                    {/* Show the visitor's current session on the public pages. */}
+                    {auth.user ? (
+                        <>
+                            <span className="text-[#67574a]">{auth.user.name}</span>
+                            <button type="button" onClick={() => router.post('/logout')} className="font-semibold text-[#73392f] underline">
+                                {language === 'ja' ? 'ログアウト' : 'Log out'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <a href="/login">{labels.login}</a>
+                            <a href="/register" className="rounded-full bg-[#73392f] px-4 py-2 text-white">{labels.register}</a>
+                        </>
+                    )}
                     {/* These buttons change the current page's language. */}
                     <div className="flex rounded-full border border-[#d8c8b6] p-1" aria-label="Language">
                         {(['en', 'ja'] as const).map((lang) => (

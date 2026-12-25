@@ -38,11 +38,23 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
-    protected function casts(): array
+       protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'approved_at' => 'datetime',
         ];
+    }   // casts() ends here
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
     }
+
+    public function isApprovedStaff(): bool
+{
+    return $this->role === 'staff' && $this->approved_at !== null;
 }
+}       // the User class ends here
+

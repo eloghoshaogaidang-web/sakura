@@ -102,3 +102,11 @@ The starter account dashboard is separate from the planned staff workspace. Gues
 - Changes to dishes are saved in the database and appear on the public menu.
 - Reservation summaries omit guest names and email addresses.
 - The local dashboard has no staff approval or staff permissions. Its routes are enabled only in local and testing environments. Do not use it as a public production dashboard.
+## Pickup and delivery checkout
+
+- Add dishes from the menu to the cart, then continue to checkout.
+- Choose pickup or delivery and enter contact details. Delivery also asks for a postal code and address.
+- Laravel calculates the order total from current menu prices and saves the order and its items. The confirmation page displays the receipt.
+- The local dashboard at /admin has an Orders tab showing saved order summaries.
+- Set DELIVERY_FEE_YEN in .env to the desired whole-yen delivery fee. The default is 0. Run php artisan config:clear after changing it.
+- Orders start as pending. Online payment, delivery zones, dispatch and order notification emails are not included yet.
