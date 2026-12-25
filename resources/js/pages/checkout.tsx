@@ -62,11 +62,11 @@ export default function Checkout({ menu, deliveryFee }: { menu: RestaurantMenu; 
             <RestaurantHeader language={language} onLanguageChange={setLanguage} />
             <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-8 sm:py-16">
                 <a href="/cart" className="text-sm font-semibold text-[#73392f] underline">← {ja ? 'カートに戻る' : 'Back to cart'}</a>
-                <h1 className="mt-4 font-serif text-5xl font-semibold">{ja ? '注文手続き' : 'Checkout'}</h1>
+                <h1 className="mt-4 font-serif text-4xl font-semibold sm:text-5xl">{ja ? '注文手続き' : 'Checkout'}</h1>
                 {!available ? (
                     <p className="mt-6 rounded-2xl bg-[#fffaf2] p-6">{ja ? 'カートを確認してください。' : 'Your cart is empty or contains an unavailable dish. Please update it before checkout.'}</p>
                 ) : (
-                    <div className="mt-8 grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-start">
+                    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:items-start">
                         {/* Choose how the order will be collected and enter contact details. */}
                         <form onSubmit={submit} className="space-y-5 rounded-2xl border border-[#e5d8c8] bg-[#fffaf2] p-5 sm:p-7">
                             <fieldset>

@@ -44,10 +44,10 @@ export default function CartPage({ menu }: { menu: RestaurantMenu }) {
                                 {/* Quantity controls update the saved cart immediately. */}
                                 <div className="flex items-center gap-3">
                                     <button type="button" aria-label={ja ? '数量を減らす' : 'Decrease quantity'} onClick={() => cart.setQuantity(id, quantity - 1)}
-                                        className="h-9 w-9 rounded-full border border-[#d8c8b6]">−</button>
+                                        className="h-11 w-11 rounded-full border border-[#d8c8b6]">−</button>
                                     <span aria-live="polite">{quantity}</span>
                                     <button type="button" aria-label={ja ? '数量を増やす' : 'Increase quantity'} disabled={quantity >= 20 || !dish || dish.sold_out}
-                                        onClick={() => cart.setQuantity(id, quantity + 1)} className="h-9 w-9 rounded-full border border-[#d8c8b6] disabled:opacity-40">+</button>
+                                        onClick={() => cart.setQuantity(id, quantity + 1)} className="h-11 w-11 rounded-full border border-[#d8c8b6] disabled:opacity-40">+</button>
                                     <button type="button" onClick={() => cart.remove(id)} className="text-sm font-semibold text-[#73392f] underline">{ja ? '削除' : 'Remove'}</button>
                                 </div>
                             </article>

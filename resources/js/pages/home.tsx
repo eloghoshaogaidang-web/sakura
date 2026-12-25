@@ -37,10 +37,10 @@ export default function Home({ menu }: { menu: RestaurantMenu }) {
             <RestaurantHeader language={language} onLanguageChange={setLanguage} />
             <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
                 {/* Introduce the restaurant and link to booking and the full menu. */}
-                <section className="grid grid-cols-1 items-center gap-8 py-12 md:grid-cols-2 md:py-20">
+                <section className="grid grid-cols-1 items-center gap-8 py-8 sm:py-12 md:grid-cols-2 md:py-20">
                     <div className="min-w-0">
                         <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#8c3d31]">{t.eyebrow}</p>
-                        <h1 className="font-serif text-5xl leading-tight font-semibold tracking-tight sm:text-6xl">{t.title}</h1>
+                        <h1 className="font-serif text-4xl leading-tight font-semibold tracking-tight sm:text-5xl lg:text-6xl">{t.title}</h1>
                         <p className="mt-5 max-w-lg text-lg leading-8 text-[#67574a]">{t.intro}</p>
                         <div className="mt-7 flex flex-wrap gap-3">
                             <a href="/booking" className="rounded-full bg-[#73392f] px-6 py-3 font-semibold text-white hover:bg-[#592b24]">{t.book}</a>

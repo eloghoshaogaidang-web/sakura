@@ -156,3 +156,24 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Responsive page sizing */
+@layer base {
+    html, body, #app {
+        min-width: 0;
+    }
+
+    /* Form controls and long text should fit their available column. */
+    input, select, textarea {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    h1, h2, h3, p, li {
+        overflow-wrap: anywhere;
+    }
+
+    img, video {
+        max-width: 100%;
+    }
+}

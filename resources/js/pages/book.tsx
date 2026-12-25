@@ -89,7 +89,7 @@ export default function Book({ dates }: { dates: string[] }) {
                                 {slots.map((time) => (
                                     <button key={time} type="button" aria-pressed={form.data.time === time}
                                         onClick={() => form.setData('time', time)}
-                                        className={`rounded-full border border-[#d8c8b6] px-4 py-2 text-sm ${form.data.time === time ? 'bg-[#73392f] text-white' : ''}`}>
+                                        className={`min-h-11 rounded-full border border-[#d8c8b6] px-4 py-2 text-sm ${form.data.time === time ? 'bg-[#73392f] text-white' : ''}`}>
                                         {time}
                                     </button>
                                 ))}

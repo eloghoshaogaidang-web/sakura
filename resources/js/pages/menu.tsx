@@ -43,7 +43,7 @@ export default function MenuPage({ menu }: { menu: RestaurantMenu }) {
                 {/* The menu is a dedicated page with categories and prices. */}
                 <div className="py-10 sm:py-16">
                     <p className="text-xs font-bold tracking-[0.18em] text-[#8c3d31] uppercase">Sakura Table</p>
-                    <h1 className="mt-3 font-serif text-5xl font-semibold">{t.menuTitle}</h1>
+                    <h1 className="mt-3 font-serif text-4xl font-semibold sm:text-5xl">{t.menuTitle}</h1>
                     <p className="mt-3 text-[#67574a]">{t.menuIntro}</p>
                 </div>
                 {/* Category buttons filter the menu without reloading the page. */}
